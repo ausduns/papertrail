@@ -24,7 +24,8 @@ export function RenderLayer({ pageNumber, pdfDocument, scale }: RenderLayerProps
                 const page = await pdfDocument.getPage(pageNumber)
 
                 // Calculate dimensions
-                const viewport = page.getViewport({ scale: scale * (window.devicePixelRatio || 1) })
+                const dpr = window.devicePixelRatio || 1
+                const viewport = page.getViewport({ scale: scale * dpr })
 
                 // We set the canvas width/height to the high-DPI size
                 // But use CSS to scale it back down to the logical size
@@ -32,8 +33,8 @@ export function RenderLayer({ pageNumber, pdfDocument, scale }: RenderLayerProps
                 canvas.width = viewport.width
                 canvas.height = viewport.height
 
-                canvas.style.width = `${viewport.width / (window.devicePixelRatio || 1)}px`
-                canvas.style.height = `${viewport.height / (window.devicePixelRatio || 1)}px`
+                canvas.style.width = `${viewport.width / dpr}px`
+                canvas.style.height = `${viewport.height / dpr}px`
 
                 const context = canvas.getContext("2d")
                 if (!context) return
@@ -74,5 +75,5 @@ export function RenderLayer({ pageNumber, pdfDocument, scale }: RenderLayerProps
         )
     }
 
-    return <canvas ref={canvasRef} className="block shadow-md bg-white mb-8 mx-auto" />
+    return <canvas ref={canvasRef} className="block shadow-md bg-white mb-8 mx-auto origin-top" />
 }
