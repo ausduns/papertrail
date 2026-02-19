@@ -2,6 +2,10 @@
 
 import * as React from "react"
 import { PDFDocumentProxy } from "pdfjs-dist"
+import { CanvasLayer } from "./CanvasLayer"
+import { TextLayer } from "./TextLayer"
+import { AnnotationLayer } from "./AnnotationLayer"
+import { useEditorStore } from "../../../../packages/ui/src/lib/store/editor-store"
 
 interface RenderLayerProps {
     pageNumber: number
@@ -10,70 +14,46 @@ interface RenderLayerProps {
 }
 
 export function RenderLayer({ pageNumber, pdfDocument, scale }: RenderLayerProps) {
-    const canvasRef = React.useRef<HTMLCanvasElement>(null)
-    const [error, setError] = React.useState<string | null>(null)
+    // We fetch view dimensions once to size container? 
+    // Or we let CanvasLayer handle sizing and container expands?
+    // Container needs explicit size for absolute children to position correctly.
+    // So we need to calculate viewport here or pass it down.
+    // For simplicity, we calculate it here or rely on children to match.
+    // Actually, container must size itself for absolute children.
+
+    // We'll calculate container dimensions here:
+    // This duplicates viewport calculation but ensures container is sized before layers render.
+    // However, getting viewport implies getting page. Async.
+    // We can just set container width/height after one of the layers reports it, or async fetch here.
+    const [dimensions, setDimensions] = React.useState<{ width: number; height: number } | null>(null)
 
     React.useEffect(() => {
         let active = true
-        let renderTask: any = null
-
-        const renderPage = async () => {
-            if (!canvasRef.current) return
-
-            try {
-                const page = await pdfDocument.getPage(pageNumber)
-
-                // Calculate dimensions
-                const dpr = window.devicePixelRatio || 1
-                const viewport = page.getViewport({ scale: scale * dpr })
-
-                // We set the canvas width/height to the high-DPI size
-                // But use CSS to scale it back down to the logical size
-                const canvas = canvasRef.current
-                canvas.width = viewport.width
-                canvas.height = viewport.height
-
-                canvas.style.width = `${viewport.width / dpr}px`
-                canvas.style.height = `${viewport.height / dpr}px`
-
-                const context = canvas.getContext("2d")
-                if (!context) return
-
-                if (!active) return
-
-                renderTask = page.render({
-                    canvasContext: context,
-                    viewport,
-                })
-
-                await renderTask.promise
-            } catch (err: any) {
-                if (err.name === "RenderingCancelledException") {
-                    // Ignore
-                } else {
-                    console.error("Render error", err)
-                    if (active) setError("Failed to render page")
-                }
-            }
+        const getDims = async () => {
+            const page = await pdfDocument.getPage(pageNumber)
+            if (!active) return
+            const viewport = page.getViewport({ scale })
+            setDimensions({ width: viewport.width, height: viewport.height })
         }
-
-        renderPage()
-
-        return () => {
-            active = false
-            if (renderTask) {
-                renderTask.cancel()
-            }
-        }
+        getDims()
+        return () => { active = false }
     }, [pageNumber, pdfDocument, scale])
 
-    if (error) {
-        return (
-            <div className="flex items-center justify-center bg-destructive/10 text-destructive text-xs h-full w-full">
-                Render Error
-            </div>
-        )
+    const { toolMode } = useEditorStore()
+
+    if (!dimensions) {
+        // Placeholder while loading dims
+        return <div className="bg-white shadow-md mb-8 mx-auto" />
     }
 
-    return <canvas ref={canvasRef} className="block shadow-md bg-white mb-8 mx-auto origin-top" />
+    return (
+        <div
+            className={`relative mb-8 mx-auto bg-white shadow-md ${toolMode === "hand" ? "cursor-grab active:cursor-grabbing" : "cursor-text"}`}
+            style={{ width: dimensions.width, height: dimensions.height }}
+        >
+            <CanvasLayer pageNumber={pageNumber} pdfDocument={pdfDocument} scale={scale} />
+            <TextLayer pageNumber={pageNumber} pdfDocument={pdfDocument} scale={scale} />
+            <AnnotationLayer pageNumber={pageNumber} pdfDocument={pdfDocument} scale={scale} />
+        </div>
+    )
 }
