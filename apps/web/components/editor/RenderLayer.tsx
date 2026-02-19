@@ -5,6 +5,7 @@ import { PDFDocumentProxy } from "pdfjs-dist"
 import { CanvasLayer } from "./CanvasLayer"
 import { TextLayer } from "./TextLayer"
 import { AnnotationLayer } from "./AnnotationLayer"
+import { OverlayLayer } from "./OverlayLayer"
 import { useEditorStore } from "../../../../packages/ui/src/lib/store/editor-store"
 
 interface RenderLayerProps {
@@ -14,17 +15,6 @@ interface RenderLayerProps {
 }
 
 export function RenderLayer({ pageNumber, pdfDocument, scale }: RenderLayerProps) {
-    // We fetch view dimensions once to size container? 
-    // Or we let CanvasLayer handle sizing and container expands?
-    // Container needs explicit size for absolute children to position correctly.
-    // So we need to calculate viewport here or pass it down.
-    // For simplicity, we calculate it here or rely on children to match.
-    // Actually, container must size itself for absolute children.
-
-    // We'll calculate container dimensions here:
-    // This duplicates viewport calculation but ensures container is sized before layers render.
-    // However, getting viewport implies getting page. Async.
-    // We can just set container width/height after one of the layers reports it, or async fetch here.
     const [dimensions, setDimensions] = React.useState<{ width: number; height: number } | null>(null)
 
     React.useEffect(() => {
@@ -54,6 +44,12 @@ export function RenderLayer({ pageNumber, pdfDocument, scale }: RenderLayerProps
             <CanvasLayer pageNumber={pageNumber} pdfDocument={pdfDocument} scale={scale} />
             <TextLayer pageNumber={pageNumber} pdfDocument={pdfDocument} scale={scale} />
             <AnnotationLayer pageNumber={pageNumber} pdfDocument={pdfDocument} scale={scale} />
+            <OverlayLayer
+                pageNumber={pageNumber}
+                pdfDocument={pdfDocument}
+                scale={scale}
+                pageHeight={dimensions.height}
+            />
         </div>
     )
 }

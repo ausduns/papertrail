@@ -1,5 +1,12 @@
 import { create } from "zustand"
 
+export interface TextEdit {
+    pageNumber: number
+    bbox: { x: number; y: number; width: number; height: number }
+    originalText: string
+    newText: string
+}
+
 interface EditorState {
     scale: number
     setScale: (scale: number) => void
@@ -7,6 +14,10 @@ interface EditorState {
     zoomOut: () => void
     toolMode: "select" | "hand"
     setToolMode: (mode: "select" | "hand") => void
+    edits: TextEdit[]
+    addEdit: (edit: TextEdit) => void
+    removeEdit: (pageNumber: number, originalText: string) => void
+    clearEdits: () => void
 }
 
 export const useEditorStore = create<EditorState>((set) => ({
@@ -22,4 +33,20 @@ export const useEditorStore = create<EditorState>((set) => ({
         })),
     toolMode: "select",
     setToolMode: (mode) => set({ toolMode: mode }),
+    edits: [],
+    addEdit: (edit) =>
+        set((state) => {
+            // Replace if same page + text already exists
+            const filtered = state.edits.filter(
+                (e) => !(e.pageNumber === edit.pageNumber && e.originalText === edit.originalText)
+            )
+            return { edits: [...filtered, edit] }
+        }),
+    removeEdit: (pageNumber, originalText) =>
+        set((state) => ({
+            edits: state.edits.filter(
+                (e) => !(e.pageNumber === pageNumber && e.originalText === originalText)
+            ),
+        })),
+    clearEdits: () => set({ edits: [] }),
 }))
