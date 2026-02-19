@@ -1,4 +1,4 @@
-import { EditorCanvas } from "../../../../../packages/ui/src/components/editor/editor-canvas"
+import { DocumentRenderer } from "../../../../components/editor/DocumentRenderer"
 import { EditorInspector } from "../../../../../packages/ui/src/components/editor/editor-inspector"
 import { EditorShell } from "../../../../../packages/ui/src/components/editor/editor-shell"
 import { EditorSidebar } from "../../../../../packages/ui/src/components/editor/editor-sidebar"
@@ -13,7 +13,7 @@ export default function EditorPage() {
             inspector={<EditorInspector />}
             statusBar={<EditorStatusBar />}
         >
-            <EditorCanvas />
+            <DocumentRenderer url="/sample.pdf" />
         </EditorShell>
     )
 }
