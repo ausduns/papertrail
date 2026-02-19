@@ -5,6 +5,8 @@ interface EditorState {
     setScale: (scale: number) => void
     zoomIn: () => void
     zoomOut: () => void
+    toolMode: "select" | "hand"
+    setToolMode: (mode: "select" | "hand") => void
 }
 
 export const useEditorStore = create<EditorState>((set) => ({
@@ -18,4 +20,6 @@ export const useEditorStore = create<EditorState>((set) => ({
         set((state) => ({
             scale: Math.max(0.5, Math.round((state.scale - 0.1) * 10) / 10),
         })),
+    toolMode: "select",
+    setToolMode: (mode) => set({ toolMode: mode }),
 }))
